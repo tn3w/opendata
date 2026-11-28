@@ -183,6 +183,10 @@ fn is_fetcher(agent: &str) -> bool {
     tags.iter().any(|tag| FETCHER_TAGS.contains(&tag.as_str()))
 }
 
+fn is_own_client(agent: &str) -> bool {
+    OWN_CLIENTS.iter().any(|client| agent.starts_with(client))
+}
+
 fn decode(text: &str) -> String {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
@@ -208,6 +212,7 @@ fn matching<'a>(table: &'a Table, text: &str) -> impl Iterator<Item = &'a String
 impl Rules {
     fn categories(&self, request: &Request, agent: &str) -> BTreeSet<String> {
         let (path, query) = request.uri.split_once('?').unwrap_or((&request.uri, ""));
+        let query = if is_own_client(agent) { "" } else { query };
         let (path, query) = (decode(path), decode(query));
         let agent = agent.to_lowercase();
         let is_scanner = self.scanners.iter().any(|scanner| agent.contains(scanner));
@@ -252,8 +257,7 @@ impl State {
             self.list_abuser(network.clone(), categories, today);
         }
 
-        let is_own_client = OWN_CLIENTS.iter().any(|client| agent.starts_with(client));
-        if is_own_client || !is_crawler(agent) {
+        if is_own_client(agent) || !is_crawler(agent) {
             return false;
         }
         let is_new = !self.crawlers.contains_key(&network);
@@ -452,7 +456,7 @@ mod tests {
 
     #[test]
     fn every_non_browser_is_listed_except_own_clients() {
-        let mut state = State::default();
+        let mut state = state();
         let bot = [(
             "User-Agent",
             "Googlebot/2.1 (+http://www.google.com/bot.html)",
@@ -463,13 +467,15 @@ mod tests {
             DAY,
         );
         state.observe(&request("203.0.113.6", "/robots.txt", &bot), DAY);
-        state.observe(&request("203.0.113.7", "/api/v1/search", &app), DAY);
+        let search = "/api/v1/search?q=union+select+javascript:+the+good+parts";
+        state.observe(&request("203.0.113.7", search, &app), DAY);
         state.observe(
             &request("203.0.113.8", "/", &[("User-Agent", BROWSER)]),
             DAY,
         );
 
         assert_eq!(listed(&state.crawlers), ["203.0.113.5", "203.0.113.6"]);
+        assert!(state.abusers.is_empty());
         assert!(state.crawlers["203.0.113.6"].tags.contains("search-engine"));
         assert!(state.crawlers["203.0.113.6"].robots_txt);
     }
