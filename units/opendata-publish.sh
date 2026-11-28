@@ -11,7 +11,8 @@ publish() {
     source=$public/$1
     name=$2
     [ -f "$source" ] && [ "$source" -nt "$name.sent" ] || return 0
-    ln -sf "$source" "$name"
+    rm -f "$name"
+    cp -p "$source" "$name"
     gh release upload data "$name" --clobber --repo tn3w/opendata
     touch -r "$source" "$name.sent"
 }
