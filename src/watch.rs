@@ -44,10 +44,10 @@ struct Entry {
     report: Option<Report>,
 }
 
-#[derive(Serialize, Deserialize)]
-pub struct Report {
-    pub client_ip: IpAddr,
-    pub categories: BTreeSet<String>,
+#[derive(Deserialize)]
+struct Report {
+    client_ip: IpAddr,
+    categories: BTreeSet<String>,
 }
 
 #[derive(Deserialize)]
@@ -183,16 +183,15 @@ fn is_fetcher(agent: &str) -> bool {
     tags.iter().any(|tag| FETCHER_TAGS.contains(&tag.as_str()))
 }
 
-fn decode(query: &str) -> String {
-    let mut bytes = Vec::with_capacity(query.len());
-    let mut rest = query.as_bytes();
+fn decode(text: &str) -> String {
+    let mut bytes = Vec::with_capacity(text.len());
+    let mut rest = text.as_bytes();
 
     while let [byte, tail @ ..] = rest {
         let escaped = tail
             .get(..2)
-            .filter(|_| *byte == b'%')
-            .and_then(|digits| str::from_utf8(digits).ok())
-            .and_then(|digits| u8::from_str_radix(digits, 16).ok());
+            .filter(|digits| *byte == b'%' && digits.iter().all(u8::is_ascii_hexdigit))
+            .and_then(|digits| u8::from_str_radix(str::from_utf8(digits).ok()?, 16).ok());
         bytes.push(escaped.unwrap_or(if *byte == b'+' { b' ' } else { *byte }));
         rest = if escaped.is_some() { &tail[2..] } else { tail };
     }
@@ -209,7 +208,7 @@ fn matching<'a>(table: &'a Table, text: &str) -> impl Iterator<Item = &'a String
 impl Rules {
     fn categories(&self, request: &Request, agent: &str) -> BTreeSet<String> {
         let (path, query) = request.uri.split_once('?').unwrap_or((&request.uri, ""));
-        let (path, query) = (path.to_lowercase(), decode(query));
+        let (path, query) = (decode(path), decode(query));
         let agent = agent.to_lowercase();
         let is_scanner = self.scanners.iter().any(|scanner| agent.contains(scanner));
         let is_odd_method = self.methods.contains(&request.method);
@@ -421,6 +420,7 @@ mod tests {
             DAY,
         );
         state.observe(&request("203.0.113.8", "/", &scanner), DAY);
+        state.observe(&request("203.0.113.9", "/%2E%65nv", &browser), DAY);
         state.observe(&request("192.168.0.7", "/.git/config", &[]), DAY);
         state.observe(&request("2001:db8:1:2:3:4:5:6", "/.git/config", &[]), DAY);
 
@@ -429,11 +429,13 @@ mod tests {
             "203.0.113.6",
             "203.0.113.7",
             "203.0.113.8",
+            "203.0.113.9",
         ];
         assert_eq!(listed(&state.abusers), expected);
         assert_eq!(kinds(&state, "203.0.113.6"), ["php", "wordpress"]);
         assert_eq!(kinds(&state, "203.0.113.7"), ["injection"]);
         assert_eq!(kinds(&state, "203.0.113.8"), ["scanner"]);
+        assert_eq!(kinds(&state, "203.0.113.9"), ["secrets"]);
     }
 
     #[test]

@@ -17,17 +17,20 @@
 https://data.tn3w.dev {
 	import cloudflare_origin
 	import access_feed
+	encode zstd gzip
 	header {
 		-Server
 		-Via
 		Access-Control-Allow-Origin *
+		Cross-Origin-Resource-Policy cross-origin
 		X-Content-Type-Options nosniff
-		?Cache-Control "public, max-age=300"
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		?Cache-Control "public, max-age=300, stale-while-revalidate=300, stale-if-error=86400"
 	}
-	header /rdns/v4/*.zst Cache-Control "public, max-age=86400"
-	header /rdns/v4/all.tsv.xz Cache-Control "public, max-age=86400"
-	header /rdns/stats.json Cache-Control "public, max-age=60"
-
+	header /rdns/v4/*.zst Cache-Control "public, max-age=86400, stale-while-revalidate=86400, stale-if-error=604800"
+	header /rdns/v4/all.tsv.xz Cache-Control "public, max-age=86400, stale-if-error=604800"
+	header /rdns/stats.json Cache-Control "public, max-age=60, stale-while-revalidate=60"
 	handle /rdns/lookup/* {
 		reverse_proxy unix//run/opendata/api.sock
 	}

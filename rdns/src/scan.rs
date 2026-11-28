@@ -84,10 +84,10 @@ fn is_scannable(block: &u16) -> bool {
 
 impl Scan {
     async fn pass(&self) {
+        let done = self.done.lock().unwrap().clone();
         let blocks: Vec<u16> = (0..=u16::MAX)
             .map(|index| index.wrapping_mul(SPREAD))
-            .filter(is_scannable)
-            .filter(|block| !self.done.lock().unwrap().contains(block))
+            .filter(|block| is_scannable(block) && !done.contains(block))
             .collect();
 
         stream::iter(blocks)

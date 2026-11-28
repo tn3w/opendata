@@ -28,6 +28,10 @@ async fn reverse(Path(address): Path<Ipv4Addr>) -> impl IntoResponse {
         .await
         .unwrap();
     let lifetime = if names.is_empty() { 3600 } else { 86400 };
-    let caching = [(CACHE_CONTROL, format!("public, max-age={lifetime}"))];
+    let policy = "stale-while-revalidate=86400, stale-if-error=604800";
+    let caching = [(
+        CACHE_CONTROL,
+        format!("public, max-age={lifetime}, {policy}"),
+    )];
     (caching, Json(json!({ "ip": address, "ptr": names })))
 }
