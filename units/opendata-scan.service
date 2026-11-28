@@ -15,6 +15,8 @@ Environment=RDNS_RESOLVERS=/etc/opendata/resolvers.txt
 StateDirectory=opendata
 ReadWritePaths=/srv/www/data.tn3w.dev/rdns
 MemoryMax=4G
+CPUWeight=20
+IOWeight=20
 LimitNOFILE=65536
 RestrictAddressFamilies=AF_INET AF_INET6
 
