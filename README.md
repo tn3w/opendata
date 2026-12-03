@@ -7,7 +7,7 @@ Docs and live lookups: [data.tn3w.dev](https://data.tn3w.dev).
 | --- | --- | --- |
 | `rdns-v4.tsv.xz` | every IPv4 PTR record, `address<TAB>hostname`, sorted | after each 30-day pass |
 | `abuse.txt` / `.json` | addresses that attacked the server's websites | hourly |
-| [`abuse.tsv`](abuse.tsv) (in this repo) | curated abuse list with threat, dates, country, ASN and operator from [iplore](https://github.com/tn3w/iplore); shared exits (VPN, relay, mobile NAT) and real crawlers removed | by hand |
+| `abuse.tsv` | curated abuse list: threat, categories, dates, requests, then country, region, city, ASN, AS handle, operator, its type, website and abuse contact, provider, user type, risk and report count from [iplore](https://github.com/tn3w/iplore); shared exits (VPN, relay, Tor, mobile NAT) and real crawlers removed | hourly |
 | `crawlers.txt` / `.json` | non-browser clients, with user agents, PTR and verification | hourly |
 
 ```sh
@@ -20,9 +20,8 @@ curl -LO https://github.com/tn3w/opendata/releases/download/data/abuse.txt
 | path | does |
 | --- | --- |
 | `rdns/` | `rdns scan <dir>`: walks `in-addr.arpa`; NXDOMAIN on a /8, /16 or /24 prunes it, so most of IPv4 is never queried one address at a time. UDP, pipelined TCP and DoT to public resolvers, a congestion window per connection. `rdns lookup <dir> <ip>` answers from the result. |
-| `src/` | `opendata api` (lookups over a unix socket), `opendata watch` (abuse and crawler lists from Caddy's JSON access log) |
+| `src/` | `opendata api` (lookups over a unix socket), `opendata watch` (abuse and crawler lists from Caddy's JSON access log), `opendata curate` (`abuse.json` + iplore database → `abuse.tsv`) |
 | `units/` | systemd units and the upload script |
-| `scripts/abuse-tsv.py` | `abuse.json` + iplore reader and database → `abuse.tsv` |
 
 `opendata watch` reads its abuse rules from a private file, so attack tools cannot learn
 them. `rules.example.json` shows the format.

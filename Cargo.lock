@@ -380,6 +380,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lzma-rust2"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c7861572250348d13073a9035c6a83f3e583ec9a76a65ce92f338fe1107d8f5"
+
+[[package]]
 name = "matchit"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -422,6 +428,7 @@ dependencies = [
  "iscrawl",
  "listenfd",
  "rdns",
+ "reader",
  "serde",
  "serde_json",
  "tokio",
@@ -488,6 +495,16 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
  "zstd",
+]
+
+[[package]]
+name = "reader"
+version = "0.1.0"
+source = "git+https://github.com/tn3w/iplore#8087fe0c35114521231acd372cd8150e3dc60644"
+dependencies = [
+ "lzma-rust2",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

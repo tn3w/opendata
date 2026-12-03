@@ -1,4 +1,5 @@
 mod api;
+mod curate;
 mod watch;
 
 use std::{env, fs, path::PathBuf, process::exit};
@@ -19,9 +20,15 @@ fn main() {
     match env::args().nth(1).as_deref() {
         Some("api") => Runtime::new().unwrap().block_on(api::run()),
         Some("watch") => watch::run(),
-        _ => {
-            eprintln!("usage: opendata api|watch");
-            exit(2);
-        }
+        Some("curate") => match &env::args().skip(2).collect::<Vec<_>>()[..] {
+            [abuse, database, output] => curate::run(abuse, database, output),
+            _ => usage(),
+        },
+        _ => usage(),
     }
+}
+
+fn usage() {
+    eprintln!("usage: opendata api|watch|curate <abuse.json> <iplore.ipl> <out.tsv>");
+    exit(2);
 }
